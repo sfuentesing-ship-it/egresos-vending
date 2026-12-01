@@ -55,7 +55,17 @@
   .guia th { text-align: left; color: #fff; background: #7f1d1d; padding: 10px 8px; }
   .guia td { padding: 10px 8px; border-bottom: 1px solid #33415e; vertical-align: top; }
   .guia tr:hover td { background: var(--card2); }
-  #tabla td, #tabla th, #tablaIng td, #tablaIng th, #tablaStock td, #tablaStock th { padding: 10px 16px; }
+  #tabla td, #tabla th, #tablaIng td, #tablaIng th, #tablaStock td, #tablaStock th, #tablaCarga td, #tablaCarga th,
+  #cAjenasTabla td, #cAjenasTabla th { padding: 10px 16px; }
+  #cAjenasTabla th:nth-child(2), #cAjenasTabla td:nth-child(2),
+  #cAjenasTabla th:nth-child(4), #cAjenasTabla td:nth-child(4),
+  #cAjenasTabla th:nth-child(5), #cAjenasTabla td:nth-child(5),
+  #cAjenasTabla th:nth-child(6), #cAjenasTabla td:nth-child(6) { text-align: right; }
+  #tablaCarga th:nth-child(2), #tablaCarga td:nth-child(2),
+  #tablaCarga th:nth-child(4), #tablaCarga td:nth-child(4),
+  #tablaCarga th:nth-child(5), #tablaCarga td:nth-child(5),
+  #tablaCarga th:nth-child(6), #tablaCarga td:nth-child(6) { text-align: right; }
+  #tablaCarga th:nth-child(7), #tablaCarga td:nth-child(7) { padding-left: 24px; min-width: 180px; }
   #tablaStock th:nth-child(2), #tablaStock td:nth-child(2) { text-align: right; padding-right: 28px; }
   #tablaStock th:nth-child(3), #tablaStock td:nth-child(3) { padding-left: 28px; min-width: 150px; }
   .tabs { display: flex; gap: 8px; margin-bottom: 20px; }
@@ -72,11 +82,22 @@
     <button class="tab active" id="tabEgresos" onclick="cambiarVista('egresos')">EGRESOS</button>
     <button class="tab" id="tabIngresos" onclick="cambiarVista('ingresos')">INGRESOS</button>
     <button class="tab" id="tabStock" onclick="cambiarVista('stock')">STOCK DE PRODUCTOS</button>
+    <button class="tab" id="tabCarga" onclick="cambiarVista('carga')">CARGA A MÁQUINAS</button>
   </div>
   <div class="banner">Actualización automática cada 4 horas · Los datos se cargan desde Parrofy (Bodega Vending). Usa el botón "Consultar" para forzar una actualización.</div>
 
   <div class="controls">
-    <div><label>Día de consulta</label><input type="date" id="hoy"></div>
+    <div id="boxModo"><label>Buscar por</label>
+      <select id="modoFecha" onchange="cambiarModoFecha()">
+        <option value="dia">Un día</option>
+        <option value="rango">Rango de fechas</option>
+        <option value="mes">Mes completo</option>
+      </select>
+    </div>
+    <div id="boxDia"><label>Día de consulta</label><input type="date" id="hoy"></div>
+    <div id="boxRangoDesde" style="display:none"><label>Desde</label><input type="date" id="filtroDesde"></div>
+    <div id="boxRangoHasta" style="display:none"><label>Hasta</label><input type="date" id="filtroHasta"></div>
+    <div id="boxMes" style="display:none"><label>Mes</label><input type="month" id="filtroMes"></div>
     <div id="boxReponedor"><label>Reponedor</label>
       <select id="reponedor" onchange="load()"><option value="">Todos los reponedores</option></select>
     </div>
@@ -85,6 +106,9 @@
     </div>
     <div id="boxBuscarStock" style="display:none"><label>Buscar producto</label>
       <input class="search" id="buscarStock" placeholder="Ej: coca cola" oninput="renderStock()">
+    </div>
+    <div id="boxTrabajador" style="display:none"><label>Trabajador</label>
+      <select id="trabajador" onchange="loadCarga()"><option value="">Elegir…</option></select>
     </div>
     <div id="boxFiltroStock" style="display:none"><label>Mostrar</label>
       <select id="filtroStock" onchange="renderStock()">
@@ -102,21 +126,21 @@
   <div id="vistaEgresos">
 
   <div class="cards">
-    <div class="card"><h3>Egresado hoy</h3><div class="value green" id="kHoy">$0</div><div class="sub" id="kHoySub"></div></div>
-    <div class="card"><h3>Mes actual</h3><div class="value" id="kMes">$0</div><div class="sub" id="kMesSub"></div></div>
+    <div class="card"><h3 id="kHoyTitulo">Egresado hoy</h3><div class="value green" id="kHoy">$0</div><div class="sub" id="kHoySub"></div></div>
+    <div class="card"><h3 id="kMesTitulo">Mes actual</h3><div class="value" id="kMes">$0</div><div class="sub" id="kMesSub"></div></div>
     <div class="card"><h3>Productos egresados</h3><div class="value" id="kProd">0</div><div class="sub">Líneas retiradas en el día</div></div>
     <div class="card"><h3>Número de egresos</h3><div class="value" id="kN">0</div><div class="sub" id="kNSub"></div></div>
   </div>
 
   <div class="grid">
     <div class="panel">
-      <h2>PARTICIPACIÓN MENSUAL</h2>
-      <div class="sub">Valor retirado por reponedor</div>
+      <h2 id="participacionTitulo">PARTICIPACIÓN MENSUAL</h2>
+      <div class="sub" id="participacionSub">Valor retirado por reponedor</div>
       <div id="participacion"></div>
     </div>
     <div class="panel">
       <h2>EGRESOS DIARIOS <span style="color:var(--muted);font-weight:400;float:right">Promedio diario <b style="color:var(--text)" id="kAvg">$0</b></span></h2>
-      <div class="sub">Últimos 30 días · hasta <span id="hastaLabel"></span></div>
+      <div class="sub"><span id="chartSub">Últimos 30 días</span> · hasta <span id="hastaLabel"></span></div>
       <div class="chart" id="chart"></div>
       <div class="xaxis" id="xaxis"></div>
     </div>
@@ -128,7 +152,7 @@
     <div class="controls" style="margin:12px 0">
       <div><label>Desde</label><input type="date" id="egrDesde"></div>
       <div><label>Hasta</label><input type="date" id="egrHasta"></div>
-      <button class="btn" onclick="renderTablaEgresos()">Filtrar</button>
+      <button class="btn" onclick="loadEgresos(false)">Buscar en ese rango</button>
       <button class="btn ghost" onclick="limpiarFiltro('egr')">Limpiar</button>
       <span id="egrCount" style="color:var(--muted);font-size:12px"></span>
     </div>
@@ -154,7 +178,7 @@
       <div class="controls" style="margin:12px 0">
         <div><label>Desde</label><input type="date" id="ingDesde"></div>
         <div><label>Hasta</label><input type="date" id="ingHasta"></div>
-        <button class="btn" onclick="renderIngresos()">Filtrar</button>
+        <button class="btn" onclick="loadIngresos(false)">Buscar en ese rango</button>
         <button class="btn ghost" onclick="limpiarFiltro('ing')">Limpiar</button>
       </div>
       <div style="overflow-x:auto">
@@ -188,6 +212,89 @@
       </div>
     </div>
   </div><!-- /vistaStock -->
+
+  <div id="vistaCarga" style="display:none">
+    <div class="cards">
+      <div class="card"><h3>Productos revisados</h3><div class="value" id="cProd">0</div><div class="sub">sacados de bodega ese día</div></div>
+      <div class="card"><h3>Llegaron a máquinas</h3><div class="value green" id="cOk">0</div><div class="sub">con stock o ventas en las máquinas</div></div>
+      <div class="card"><h3>No aparecen / sin stock</h3><div class="value" style="color:#f87171" id="cNo">0</div><div class="sub">revisar con el trabajador</div></div>
+      <div class="card"><h3>Máquinas en la ruta</h3><div class="value" id="cMaq">0</div><div class="sub" id="cRuta"></div></div>
+      <div class="card"><h3>Valor del egreso</h3><div class="value" id="cValEgr">$0</div><div class="sub">lo que sacó de bodega</div></div>
+      <div class="card"><h3>Falta por llenar</h3><div class="value" id="cValFal">$0</div><div class="sub">valor de lo que falta en las máquinas</div></div>
+      <div class="card"><h3>Merma del día (unidades)</h3><div class="value" style="color:#f87171" id="cMermaUni">0</div><div class="sub" id="cMermaUniSub">—</div></div>
+      <div class="card"><h3>Posible merma ($)</h3><div class="value" style="color:#f87171" id="cValMerma">$0</div><div class="sub" id="cValMermaSub">solo dentro de 7 días del egreso</div></div>
+      <div class="card"><h3 id="cMermaMesTitulo">Merma del mes</h3><div class="value" style="color:#f87171" id="cMermaMes">$0</div><div class="sub" id="cMermaMesSub"></div></div>
+      <div class="card"><h3 id="cPctMesTitulo">% Merma del mes</h3><div class="value" style="color:#f87171" id="cPctMes">0%</div><div class="sub" id="cPctMesSub">merma / egresos del mes</div></div>
+    </div>
+    <div class="panel">
+      <h2>SEGUIMIENTO DE CARGA</h2>
+      <div class="sub">Compara lo que el trabajador sacó de bodega con lo que hay en las máquinas de su ruta · Inventario Nayax: <span id="cActualizado"></span> · <span id="cNotaMerma"></span></div>
+      <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;font-size:13px" id="tablaCarga">
+          <thead><tr style="color:var(--muted);text-align:left">
+            <th>Producto (bodega)</th><th style="text-align:right">Sacado</th><th style="text-align:right">Puesto (501)</th>
+            <th style="text-align:right">Vendido (mes)</th><th style="text-align:right">Stock actual</th><th style="text-align:right">Capacidad</th>
+            <th style="text-align:right">Por llenar</th><th style="text-align:right">Merma (un)</th><th style="text-align:right">Merma ($)</th><th>Estado</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <h2>MERMA POR DÍA <span id="cRangoTitulo" style="color:var(--muted);font-weight:400;font-size:14px"></span></h2>
+      <div class="sub" id="cDiasMesSub">Días con egresos del trabajador · merma exacta (501) o estimada</div>
+      <div class="controls" style="margin:12px 0;flex-wrap:wrap">
+        <div><label>Mes</label><input type="month" id="cargaMes" onchange="cambiarMesCarga()"></div>
+        <div><label>Desde</label><input type="date" id="cargaDesde"></div>
+        <div><label>Hasta</label><input type="date" id="cargaHasta"></div>
+        <button class="btn" onclick="loadCarga(false)">Ver rango</button>
+        <button class="btn ghost" onclick="moverMesCarga(-1)">◀ Mes anterior</button>
+        <button class="btn ghost" onclick="moverMesCarga(1)">Mes siguiente ▶</button>
+        <span id="cRangoInfo" style="color:var(--muted);font-size:12px"></span>
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:13px" id="cDiasMes">
+        <thead><tr style="color:var(--muted);text-align:left">
+          <th>Fecha</th><th style="text-align:right">Egresos $</th><th style="text-align:right">Merma unidades</th><th style="text-align:right">Merma $</th><th style="text-align:right">% Merma</th><th>Precisión</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <h2>MÁQUINAS DE LA RUTA</h2>
+      <div class="sub" id="cMaquinas"></div>
+    </div>
+    <div class="panel" style="margin-top:16px" id="cAjenas">
+      <h2 id="cAjenasTitulo">CARGAS EN MÁQUINAS DE OTRAS RUTAS</h2>
+      <div class="sub">Eventos 501 (ajustes de stock) hechos por este trabajador en máquinas fuera de su ruta. "Unidades cargadas" = cuántas unidades repuso en esa espiral.</div>
+      <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;font-size:13px" id="cAjenasTabla">
+          <thead><tr style="color:var(--muted);text-align:left">
+            <th>Máquina</th><th style="text-align:right">Espiral</th><th>Producto</th>
+            <th style="text-align:right">Unidades cargadas</th><th style="text-align:right">Fecha y hora de carga</th><th style="text-align:right">Última visita</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div><!-- /vistaCarga -->
+
+  <div class="modal-overlay" id="modalMaq">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <h2>Detalle por máquina</h2>
+        <button class="modal-close" onclick="cerrarModalMaq()">✕ Cerrar</button>
+      </div>
+      <div class="sub" style="margin-bottom:6px" id="mmTitulo"></div>
+      <div style="color:var(--muted);font-size:12px;margin-bottom:16px" id="mmResumen"></div>
+      <table style="width:100%;border-collapse:collapse;font-size:13px">
+        <thead><tr style="color:var(--muted);text-align:left">
+          <th>Máquina</th><th style="text-align:right">Espiral</th><th style="text-align:right">Stock actual</th><th style="text-align:right">Capacidad</th>
+          <th style="text-align:right">Por llenar</th><th style="text-align:right">Rellenado (501)</th><th style="text-align:right">Última recarga</th><th style="text-align:right">Última visita</th>
+        </tr></thead>
+        <tbody id="mmTabla"></tbody>
+      </table>
+    </div>
+  </div>
 
   <div class="modal-overlay" id="modal">
     <div class="modal-box">
@@ -224,6 +331,11 @@
 <script>
 const fmt = n => '$' + Math.round(n).toLocaleString('es-CL');
 const fmtQ = n => Math.round(n).toLocaleString('es-CL');
+const fmtFecha = v => {
+  if (!v) return '—';
+  try { const d = new Date(v); return d.toLocaleDateString('es-CL') + ' ' + d.toLocaleTimeString('es-CL', {hour:'2-digit', minute:'2-digit'}); }
+  catch(e) { return v; }
+};
 const COLORS = ['#a78bfa','#60a5fa','#fbbf24','#2dd4bf','#f472b6','#34d399','#fb923c','#e879f9'];
 const BANNER = 'Actualización automática cada 4 horas · Los datos se cargan desde Parrofy (Bodega Vending). Usa el botón "Consultar" para forzar una actualización.';
 
@@ -234,6 +346,7 @@ let vista = 'egresos';
 let datosIng = null;
 let datosEgr = null;
 let datosStock = null;
+let datosCarga = null;
 
 function enRango(fechaDMY, desdeIso, hastaIso){
   if (!desdeIso && !hastaIso) return true;
@@ -247,7 +360,42 @@ function enRango(fechaDMY, desdeIso, hastaIso){
 function limpiarFiltro(prefix){
   document.getElementById(prefix + 'Desde').value = '';
   document.getElementById(prefix + 'Hasta').value = '';
-  if (prefix === 'egr') renderTablaEgresos(); else renderIngresos();
+  if (prefix === 'egr') {
+    document.getElementById('modoFecha').value = 'dia';
+    document.getElementById('filtroDesde').value = '';
+    document.getElementById('filtroHasta').value = '';
+    cambiarModoFecha();
+    loadEgresos(false);
+  } else renderIngresos();
+}
+
+function cambiarModoFecha(){
+  const modo = document.getElementById('modoFecha').value || 'dia';
+  const esEgresos = vista === 'egresos';
+  const verDia = vista !== 'stock' && (!esEgresos || modo === 'dia');
+  const verRango = esEgresos && modo === 'rango';
+  const verMes = esEgresos && modo === 'mes';
+  document.getElementById('boxModo').style.display = esEgresos ? '' : 'none';
+  document.getElementById('boxDia').style.display = verDia ? '' : 'none';
+  document.getElementById('boxRangoDesde').style.display = verRango ? '' : 'none';
+  document.getElementById('boxRangoHasta').style.display = verRango ? '' : 'none';
+  document.getElementById('boxMes').style.display = verMes ? '' : 'none';
+  if (verRango) {
+    const f = document.getElementById('filtroDesde');
+    const h = document.getElementById('filtroHasta');
+    if (!f.value) f.value = document.getElementById('hoy').value || hoyIsoLocal();
+    if (!h.value) h.value = hoyIsoLocal();
+  }
+  if (verMes) {
+    const m = document.getElementById('filtroMes');
+    if (!m.value) m.value = (document.getElementById('hoy').value || hoyIsoLocal()).slice(0,7);
+  }
+  // El rango del detalle se maneja desde el filtro superior cuando se usa
+  // rango/mes; al volver a "día" se limpia para no mezclar ambos filtros.
+  if (esEgresos && modo === 'dia') {
+    document.getElementById('egrDesde').value = '';
+    document.getElementById('egrHasta').value = '';
+  }
 }
 
 function cambiarVista(v){
@@ -255,18 +403,37 @@ function cambiarVista(v){
   document.getElementById('tabEgresos').classList.toggle('active', v === 'egresos');
   document.getElementById('tabIngresos').classList.toggle('active', v === 'ingresos');
   document.getElementById('tabStock').classList.toggle('active', v === 'stock');
+  document.getElementById('tabCarga').classList.toggle('active', v === 'carga');
   document.getElementById('vistaEgresos').style.display = v === 'egresos' ? '' : 'none';
   document.getElementById('vistaIngresos').style.display = v === 'ingresos' ? '' : 'none';
   document.getElementById('vistaStock').style.display = v === 'stock' ? '' : 'none';
+  document.getElementById('vistaCarga').style.display = v === 'carga' ? '' : 'none';
   document.getElementById('boxReponedor').style.display = v === 'egresos' ? '' : 'none';
   document.getElementById('boxBuscar').style.display = v === 'ingresos' ? '' : 'none';
   document.getElementById('boxBuscarStock').style.display = v === 'stock' ? '' : 'none';
   document.getElementById('boxFiltroStock').style.display = v === 'stock' ? '' : 'none';
-  document.getElementById('hoy').parentElement.style.display = v === 'stock' ? 'none' : '';
+  document.getElementById('boxTrabajador').style.display = v === 'carga' ? '' : 'none';
+  cambiarModoFecha();
   load();
 }
 
-function goToday(){ document.getElementById('hoy').value = new Date().toISOString().slice(0,10); load(); }
+function goToday(){
+  const hoy = hoyIsoLocal();
+  document.getElementById('hoy').value = hoy;
+  document.getElementById('modoFecha').value = 'dia';
+  document.getElementById('filtroDesde').value = '';
+  document.getElementById('filtroHasta').value = '';
+  document.getElementById('filtroMes').value = hoy.slice(0,7);
+  document.getElementById('egrDesde').value = '';
+  document.getElementById('egrHasta').value = '';
+  if (vista === 'carga') {
+    document.getElementById('cargaMes').value = hoy.slice(0,7);
+    document.getElementById('cargaDesde').value = hoy.slice(0,7) + '-01';
+    document.getElementById('cargaHasta').value = hoy;
+  }
+  cambiarModoFecha();
+  load();
+}
 
 function bannerError(msg){
   document.querySelector('.banner').innerHTML = '<span class="error">' + msg + '</span>';
@@ -276,17 +443,53 @@ function bannerError(msg){
 async function load(force){
   if (vista === 'egresos') return loadEgresos(force);
   if (vista === 'stock') return loadStock(force);
+  if (vista === 'carga') return loadCarga(force);
   return loadIngresos(force);
 }
 
 async function loadEgresos(force){
-  const hoyIso = document.getElementById('hoy').value || new Date().toISOString().slice(0,10);
+  const modoTop = document.getElementById('modoFecha').value || 'dia';
+  let hoyIso = document.getElementById('hoy').value || new Date().toISOString().slice(0,10);
   const rep = document.getElementById('reponedor').value;
   const banner = document.querySelector('.banner');
-  document.getElementById('updated').textContent = 'Cargando…';
+  let d1 = document.getElementById('egrDesde').value;
+  let d2 = document.getElementById('egrHasta').value;
+  let esRangoTop = false;
+  let etiquetaRango = '';
+
+  // Si el filtro superior está en rango o mes, él manda sobre el rango del detalle.
+  if (vista === 'egresos' && (modoTop === 'rango' || modoTop === 'mes')) {
+    let desde = '', hasta = '';
+    if (modoTop === 'mes') {
+      const mes = document.getElementById('filtroMes').value || hoyIso.slice(0,7);
+      desde = mes + '-01';
+      hasta = ultimoDiaMes(mes);
+      etiquetaRango = new Date(desde + 'T12:00:00').toLocaleDateString('es-CL', {month:'long', year:'numeric'});
+    } else {
+      desde = document.getElementById('filtroDesde').value || hoyIsoLocal();
+      hasta = document.getElementById('filtroHasta').value || desde;
+      if (hasta < desde) { const t = desde; desde = hasta; hasta = t; }
+      document.getElementById('filtroDesde').value = desde;
+      document.getElementById('filtroHasta').value = hasta;
+    }
+    if (desde && hasta) {
+      const hoy = hoyIsoLocal();
+      if (hasta > hoy) hasta = hoy;
+      if (desde > hasta) desde = hasta;
+      d1 = desde; d2 = hasta; hoyIso = hasta; esRangoTop = true;
+      if (!etiquetaRango) etiquetaRango = toDMY(d1) + ' → ' + toDMY(d2);
+      document.getElementById('egrDesde').value = d1;
+      document.getElementById('egrHasta').value = d2;
+    }
+  }
+
+  document.getElementById('updated').textContent = (d1 && d2) ? 'Cargando rango (la primera vez puede tardar)…' : 'Cargando…';
   let d;
   try {
-    const r = await fetch(`/api/resumen?hoy=${hoyIso}` + (force ? '&refresh=1' : ''), { cache: 'no-store' });
+    let url = `/api/resumen?hoy=${hoyIso}`;
+    if (d1 && d2) url += `&desde=${d1}&hasta=${d2}`;
+    if (force) url += '&refresh=1';
+    const r = await fetch(url, { cache: 'no-store' });
     d = await r.json();
     if(d.error){
       return bannerError(r.status === 401
@@ -304,41 +507,86 @@ async function loadEgresos(force){
   const esHoy = e => e.fecha === hoyDMY;
   const esMes = e => { const p = parseDMY(e.fecha); return p.m === hp.m && p.y === hp.y; };
   const sum = a => a.reduce((s,e)=>s+e.total,0);
+  const enPeriodo = e => !esRangoTop || !d1 || !d2 || enRango(e.fecha, d1, d2);
 
+  const periodoList = d.egresos.filter(e => matchRep(e) && enPeriodo(e));
   const hoyList = d.egresos.filter(e => matchRep(e) && esHoy(e));
   const mesList = d.egresos.filter(e => matchRep(e) && esMes(e));
+  const listaPrincipal = esRangoTop ? periodoList : hoyList;
 
-  document.getElementById('kHoy').textContent = fmt(sum(hoyList));
-  document.getElementById('kHoySub').textContent = hoyIso + ' · ' + (rep || 'Todo el equipo');
-  document.getElementById('kMes').textContent = fmt(sum(mesList));
-  document.getElementById('kMesSub').textContent = new Date(hoyIso+'T12:00:00').toLocaleDateString('es-CL',{month:'long', year:'numeric'}) + ' · ' + mesList.length + ' Egresos';
-  document.getElementById('kProd').textContent = hoyList.reduce((s,e)=>s+e.n_productos,0);
-  document.getElementById('kN').textContent = hoyList.length;
+  // Tarjetas del resumen
+  document.getElementById('kHoyTitulo').textContent = esRangoTop
+    ? (modoTop === 'mes' ? 'Egresado del mes' : 'Egresado en el rango')
+    : 'Egresado hoy';
+  document.getElementById('kHoy').textContent = fmt(sum(listaPrincipal));
+  document.getElementById('kHoySub').textContent = esRangoTop
+    ? etiquetaRango + ' · ' + (rep || 'Todo el equipo')
+    : hoyIso + ' · ' + (rep || 'Todo el equipo');
+
+  if (esRangoTop) {
+    const diasCon = new Set(periodoList.map(e=>e.fecha));
+    const prom = diasCon.size ? sum(periodoList) / diasCon.size : 0;
+    document.getElementById('kMesTitulo').textContent = 'Promedio diario';
+    document.getElementById('kMes').textContent = fmt(prom);
+    document.getElementById('kMesSub').textContent = diasCon.size + ' día(s) con egresos en el período';
+  } else {
+    document.getElementById('kMesTitulo').textContent = 'Mes actual';
+    document.getElementById('kMes').textContent = fmt(sum(mesList));
+    document.getElementById('kMesSub').textContent = new Date(hoyIso+'T12:00:00').toLocaleDateString('es-CL',{month:'long', year:'numeric'}) + ' · ' + mesList.length + ' Egresos';
+  }
+
+  document.getElementById('kProd').textContent = listaPrincipal.reduce((s,e)=>s+e.n_productos,0);
+  document.getElementById('kN').textContent = listaPrincipal.length;
   const repsHoy = new Set(d.egresos.filter(esHoy).map(e=>e.documento)).size;
-  document.getElementById('kNSub').textContent = rep
-    ? rep + ' · ' + hoyList.length + ' egresos en el día'
-    : hoyList.length + ' de ' + repsHoy + ' reponedores con retiros en el día';
-  document.getElementById('updated').textContent = 'Actualizado: ' + new Date().toLocaleTimeString('es-CL');
+  document.getElementById('kNSub').textContent = esRangoTop
+    ? (modoTop === 'mes' ? 'Mes completo' : 'Rango de fechas') + ' · ' + listaPrincipal.length + ' egresos'
+    : (rep
+      ? rep + ' · ' + hoyList.length + ' egresos en el día'
+      : hoyList.length + ' de ' + repsHoy + ' reponedores con retiros en el día');
+  document.getElementById('updated').textContent = 'Actualizado: ' + new Date().toLocaleTimeString('es-CL') + (esRangoTop ? ' · ' + etiquetaRango : '');
 
+  // Selector de reponedores: incluir a todos los que aparecen en los egresos cargados.
   const sel = document.getElementById('reponedor');
-  sel.innerHTML = '<option value="">Todos los reponedores</option>' + d.participacion.map(p=>`<option ${p.nombre===rep?'selected':''}>${p.nombre}</option>`).join('');
+  const nombres = [...new Set(d.egresos.map(e=>e.documento))].sort((a,b)=>a.localeCompare(b,'es'));
+  sel.innerHTML = '<option value="">Todos los reponedores</option>' + nombres.map(n=>`<option ${n===rep?'selected':''}>${n}</option>`).join('');
 
-  const participacion = rep ? d.participacion.filter(p=>p.nombre===rep) : d.participacion;
+  // Participación del período
+  let participacion;
+  if (esRangoTop) {
+    const porRep = {};
+    periodoList.forEach(e => { porRep[e.documento] = (porRep[e.documento]||0) + e.total; });
+    participacion = Object.entries(porRep).map(([nombre,total])=>({nombre,total})).sort((a,b)=>b.total-a.total);
+    if (rep) participacion = participacion.filter(p=>p.nombre===rep);
+  } else {
+    participacion = rep ? d.participacion.filter(p=>p.nombre===rep) : d.participacion;
+  }
+  document.getElementById('participacionTitulo').textContent = esRangoTop ? 'PARTICIPACIÓN EN EL PERÍODO' : 'PARTICIPACIÓN MENSUAL';
+  document.getElementById('participacionSub').textContent = esRangoTop ? 'Valor retirado por reponedor en el período' : 'Valor retirado por reponedor';
   const maxP = Math.max(...participacion.map(p=>p.total), 1);
   document.getElementById('participacion').innerHTML = participacion.map((p,i)=>`
     <div class="bar-row"><div class="name">${p.nombre}</div>
       <div class="track"><div class="fill" style="width:${p.total/maxP*100}%;background:${COLORS[i%COLORS.length]}"></div></div>
-      <div class="amt">${fmt(p.total)}</div></div>`).join('');
+      <div class="amt">${fmt(p.total)}</div></div>`).join('') || '<div class="sub">Sin egresos en el período.</div>';
 
+  // Gráfico diario del período
   const porDia = {};
-  d.egresos.filter(matchRep).forEach(e => { porDia[e.fecha] = (porDia[e.fecha]||0) + e.total; });
-  const dias = Object.keys(porDia).sort((a,b)=>{ const pa=parseDMY(a), pb=parseDMY(b); return (pa.y-pb.y)||(pa.m-pb.m)||(pa.d-pb.d); }).slice(-30);
+  (esRangoTop ? periodoList : d.egresos.filter(matchRep)).forEach(e => { porDia[e.fecha] = (porDia[e.fecha]||0) + e.total; });
+  let dias = Object.keys(porDia).sort((a,b)=>{ const pa=parseDMY(a), pb=parseDMY(b); return (pa.y-pb.y)||(pa.m-pb.m)||(pa.d-pb.d); });
+  const diasTodos = dias.length;
+  if (dias.length > 31) dias = dias.slice(-31);
   const daily = dias.map(f=>({fecha:f, total:porDia[f]}));
   const maxD = Math.max(...daily.map(x=>x.total), 1);
   document.getElementById('chart').innerHTML = daily.map(x=>`<div class="col" style="height:${x.total/maxD*100}%" title="${x.fecha}: ${fmt(x.total)}"><span>${fmt(x.total)}</span></div>`).join('');
-  document.getElementById('xaxis').innerHTML = daily.filter((_,i)=>i%5===0).map(x=>`<span>${x.fecha}</span>`).join('');
-  document.getElementById('kAvg').textContent = fmt(daily.length ? daily.reduce((s,x)=>s+x.total,0)/daily.length : 0);
-  document.getElementById('hastaLabel').textContent = hoyIso;
+  const paso = Math.max(1, Math.ceil(daily.length / 8));
+  document.getElementById('xaxis').innerHTML = daily.filter((_,i)=>i%paso===0).map(x=>`<span>${x.fecha}</span>`).join('');
+  const avg = esRangoTop
+    ? (diasTodos ? Object.values(porDia).reduce((s,v)=>s+v,0) / diasTodos : 0)
+    : (daily.length ? daily.reduce((s,x)=>s+x.total,0) / daily.length : 0);
+  document.getElementById('kAvg').textContent = fmt(avg);
+  document.getElementById('chartSub').textContent = esRangoTop
+    ? (modoTop === 'mes' ? 'Mes seleccionado' : 'Rango seleccionado') + (diasTodos > 31 ? ' (últimos 31 días)' : '')
+    : 'Últimos 30 días';
+  document.getElementById('hastaLabel').textContent = esRangoTop ? d2 : hoyIso;
 
   document.querySelector('#tabla tbody').innerHTML = '';
   datosEgr = d;
@@ -360,9 +608,14 @@ function renderTablaEgresos(){
 
 async function loadIngresos(force){
   const hoyIso = document.getElementById('hoy').value || new Date().toISOString().slice(0,10);
-  document.getElementById('updated').textContent = 'Cargando…';
+  const d1 = document.getElementById('ingDesde').value;
+  const d2 = document.getElementById('ingHasta').value;
+  document.getElementById('updated').textContent = (d1 && d2) ? 'Cargando rango (la primera vez puede tardar)…' : 'Cargando…';
   try {
-    const r = await fetch(`/api/ingresos?hoy=${hoyIso}` + (force ? '&refresh=1' : ''), { cache: 'no-store' });
+    let url = `/api/ingresos?hoy=${hoyIso}`;
+    if (d1 && d2) url += `&desde=${d1}&hasta=${d2}`;
+    if (force) url += '&refresh=1';
+    const r = await fetch(url, { cache: 'no-store' });
     const d = await r.json();
     if (d.error){
       return bannerError(r.status === 401
@@ -453,6 +706,223 @@ function renderStock(){
       <td style="color:${color};font-weight:600">${estado}</td></tr>`;
   }).join('');
 }
+
+function hoyIsoLocal(){
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function ultimoDiaMes(mes){
+  const [y, m] = mes.split('-').map(Number);
+  const d = new Date(y, m, 0);
+  return `${y}-${String(m).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function syncRangoCarga(hoyIso){
+  const mes = document.getElementById('cargaMes');
+  const desde = document.getElementById('cargaDesde');
+  const hasta = document.getElementById('cargaHasta');
+  const hoy = hoyIsoLocal();
+  if (!mes.value) mes.value = (hoyIso || hoy).slice(0,7);
+  // Si el día de consulta cambió de mes, el selector de mes lo sigue
+  if (hoyIso && mes.value !== hoyIso.slice(0,7)) {
+    mes.value = hoyIso.slice(0,7);
+    desde.value = mes.value + '-01';
+    hasta.value = hoyIso < ultimoDiaMes(mes.value) ? hoyIso : ultimoDiaMes(mes.value);
+  }
+  if (!desde.value) desde.value = mes.value + '-01';
+  if (!hasta.value) hasta.value = hoy;
+}
+function cambiarMesCarga(){
+  const mes = document.getElementById('cargaMes').value;
+  if (!mes) return;
+  const hoy = hoyIsoLocal();
+  const primero = mes + '-01';
+  if (primero > hoy) { alert('Ese mes todavía no empieza.'); return; }
+  const ultimo = ultimoDiaMes(mes);
+  const hasta = ultimo < hoy ? ultimo : hoy;
+  document.getElementById('cargaDesde').value = primero;
+  document.getElementById('cargaHasta').value = hasta;
+  document.getElementById('hoy').value = hasta;
+  loadCarga();
+}
+function moverMesCarga(delta){
+  const actual = document.getElementById('cargaMes').value || hoyIsoLocal().slice(0,7);
+  const [y, m] = actual.split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  document.getElementById('cargaMes').value = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+  cambiarMesCarga();
+}
+function verDiaCarga(fecha){
+  document.getElementById('hoy').value = fecha;
+  loadCarga();
+}
+
+async function loadCarga(force){
+  const hoyIso = document.getElementById('hoy').value || hoyIsoLocal();
+  syncRangoCarga(hoyIso);
+  const desde = document.getElementById('cargaDesde').value || (hoyIso.slice(0,7) + '-01');
+  const hasta = document.getElementById('cargaHasta').value || hoyIso;
+  const trabajador = document.getElementById('trabajador').value;
+  document.getElementById('updated').textContent = 'Cargando…';
+  // Cargar opciones de trabajadores si el selector está vacío
+  if (document.getElementById('trabajador').options.length <= 1) {
+    try {
+      const ro = await fetch('/api/seguimiento/opciones', { cache: 'no-store' });
+      const o = await ro.json();
+      const sel = document.getElementById('trabajador');
+      const actual = sel.value;
+      sel.innerHTML = '<option value="">Elegir…</option>' + (o.trabajadores||[]).map(t=>`<option ${t===actual?'selected':''}>${t}</option>`).join('');
+      if (!actual && o.trabajadores && o.trabajadores.length) {
+        sel.value = o.trabajadores[0];
+      }
+    } catch(e) {}
+  }
+  const trab = document.getElementById('trabajador').value;
+  if (!trab) {
+    document.getElementById('updated').textContent = '';
+    document.querySelector('.banner').textContent = BANNER;
+    return;
+  }
+  try {
+    const r = await fetch(`/api/seguimiento?fecha=${hoyIso}&trabajador=${encodeURIComponent(trab)}` + (force ? '&refresh=1' : ''), { cache: 'no-store' });
+    const d = await r.json();
+    if (d.error) {
+      return bannerError(r.status === 401 ? 'Sesión de Parrotfy expirada.' : d.error);
+    }
+    document.querySelector('.banner').textContent = BANNER;
+    document.getElementById('updated').textContent = 'Actualizado: ' + new Date().toLocaleTimeString('es-CL');
+    datosCarga = d;
+
+    document.getElementById('cProd').textContent = d.resumen.productos;
+    document.getElementById('cOk').textContent = d.resumen.ok;
+    document.getElementById('cNo').textContent = d.resumen.no_encontrados;
+    document.getElementById('cMaq').textContent = d.maquinas.length;
+    document.getElementById('cRuta').textContent = d.ruta + ' · ' + d.egresos.length + ' egreso(s) ese día';
+    document.getElementById('cValEgr').textContent = fmt(d.valor_egreso || 0);
+    document.getElementById('cValFal').textContent = fmt(d.valor_faltante || 0);
+    document.getElementById('cValMerma').textContent = d.dentro_ventana ? fmt(d.valor_merma || 0) : '—';
+    document.getElementById('cMermaUni').textContent = d.dentro_ventana ? fmtQ(d.merma_unidades || 0) : '—';
+    document.getElementById('cMermaUniSub').textContent = d.dentro_ventana
+      ? (d.n_merma_exacta || 0) + ' productos exactos (501) · ' + (d.n_merma_estimada || 0) + ' estimados'
+      : 'inventario a más de 7 días del egreso';
+    document.getElementById('cValMermaSub').textContent = d.dentro_ventana
+      ? 'cargas reales (501) · * = estimada con faltante'
+      : 'inventario a más de 7 días del egreso';
+    // Resumen del rango (mes completo o desde/hasta)
+    try {
+      const rm = await fetch(`/api/seguimiento/mes?fecha=${hoyIso}&trabajador=${encodeURIComponent(trab)}&desde=${desde}&hasta=${hasta}`, { cache: 'no-store' });
+      const m = await rm.json();
+      if (!m.error) {
+        const dmy = iso => iso.split('-').reverse().join('/');
+        const esMesCompleto = m.desde && m.hasta && m.desde.slice(0,7) === m.hasta.slice(0,7) && m.desde.endsWith('-01');
+        document.getElementById('cMermaMesTitulo').textContent = esMesCompleto ? 'Merma del mes' : 'Merma del rango';
+        document.getElementById('cPctMesTitulo').textContent = esMesCompleto ? '% Merma del mes' : '% Merma del rango';
+        document.getElementById('cPctMesSub').textContent = esMesCompleto ? 'merma / egresos del mes' : 'merma / egresos del rango';
+        document.getElementById('cRangoTitulo').textContent = m.desde ? `· ${dmy(m.desde)} → ${dmy(m.hasta)}` : '';
+        document.getElementById('cRangoInfo').textContent = `${m.n_dias || 0} día(s) con egresos · ${m.n_egresos || 0} egreso(s)`;
+        document.getElementById('cDiasMesSub').textContent = 'Días con egresos de ' + trab + ' · haz clic en un día para ver el detalle por producto';
+        document.getElementById('cMermaMes').textContent = fmt(m.valor_merma || 0);
+        document.getElementById('cMermaMesSub').textContent = 'de ' + fmt(m.valor_egreso || 0) + ' egresados en ' + (m.dias || []).length + ' día(s)';
+        document.getElementById('cPctMes').textContent = (m.pct_merma || 0) + '%';
+        // Desglose por día
+        document.querySelector('#cDiasMes tbody').innerHTML = (m.dias || []).map(x=>{
+          const mermaU = x.merma_unidades || 0;
+          const pctDia = x.valor_egreso ? ((x.valor_merma || 0) / x.valor_egreso * 100).toFixed(1) + '%' : '—';
+          const fechaBonita = new Date(x.fecha + 'T12:00:00').toLocaleDateString('es-CL', { weekday:'short', day:'2-digit', month:'short' });
+          return `<tr style="border-top:1px solid #33415e;cursor:pointer" onclick="verDiaCarga('${x.fecha}')" title="Ver el detalle de este día">
+            <td>${fechaBonita} <span style="color:var(--muted);font-size:11px">(${x.n_egresos || 1} egreso${(x.n_egresos||1)===1?'':'s'})</span></td>
+            <td style="text-align:right;color:var(--muted)">${fmt(x.valor_egreso||0)}</td>
+            <td style="text-align:right;font-weight:600;color:${mermaU>0?'#f87171':'var(--accent)'}">${fmtQ(mermaU)}</td>
+            <td style="text-align:right;color:#f87171">${fmt(x.valor_merma||0)}</td>
+            <td style="text-align:right;color:${(x.valor_merma||0)>0?'#f87171':'var(--muted)'}">${pctDia}</td>
+            <td style="color:var(--muted)">${x.dentro_ventana === false ? 'fuera de ventana' : 'exacta/estimada'}</td></tr>`;
+        }).join('') || `<tr><td colspan="6" style="padding:18px;text-align:center;color:var(--muted)">Sin egresos de <b>${trab}</b> entre ${dmy(desde)} y ${dmy(hasta)}.</td></tr>`;
+      }
+    } catch(e) {}
+    document.getElementById('cActualizado').textContent = d.inventario_actualizado || '—';
+    document.getElementById('cNotaMerma').textContent = d.sin_ruta
+      ? '⚠️ este trabajador no tiene una ruta de máquinas en Nayax (puede ser un ajuste, cafetería u otro nombre)'
+      : (d.dentro_ventana
+         ? 'posible merma = lo que aún falta por llenar (inventario de hace ' + (d.dias_dif || 0) + ' día/s)'
+         : '⚠️ la posible merma se calcula solo con inventario dentro de 7 días del egreso');
+    document.getElementById('cMaquinas').textContent = d.maquinas.map(m=>m.nombre).join(' · ');
+
+    document.querySelector('#tablaCarga tbody').innerHTML = d.filas.length ? d.filas.map((f,i)=>{
+      let estado, color, fondo = '';
+      if (f.estado === 'en_maquinas') { estado = '✅ EN MÁQUINAS'; color = 'var(--accent)'; fondo = 'background:rgba(45,212,191,.07)'; }
+      else if (f.estado === 'vendido') { estado = '✅ SE VENDIÓ TODO'; color = 'var(--accent)'; }
+      else if (f.estado === 'sin_stock') { estado = '⚠️ SIN STOCK'; color = '#f87171'; fondo = 'background:rgba(248,113,113,.08)'; }
+      else { estado = '❓ NO ESTÁ EN LAS MÁQUINAS'; color = '#fb923c'; fondo = 'background:rgba(251,146,60,.08)'; }
+      const badge = (f.confianza === 'baja') ? ' <span style="color:#fbbf24;font-size:11px">(revisar)</span>' : '';
+      const mermaU = (f.posible_merma || 0) > 0
+        ? `<span style="color:#f87171;font-weight:700" title="${f.merma_por_501 ? 'Exacta: sacado menos lo cargado (501)' : 'Estimada con el faltante actual (puede incluir ventas)'}">${fmtQ(f.posible_merma)}${f.merma_por_501 ? '' : '*'}</span>`
+        : (f.posible_merma === null ? '—' : '<span style="color:var(--accent)">0</span>');
+      const merma$ = (f.posible_merma || 0) > 0
+        ? `<span style="color:#f87171">${fmt(f.posible_merma * (f.valor_unitario || 0))}</span>`
+        : '—';
+      const click = (f.maquinas_detalle && f.maquinas_detalle.length) ? `onclick="verMaquinasCarga(${i}, '${encodeURIComponent(f.nayax || f.bodega)}')" title="Ver por máquina"` : '';
+      return `<tr style="border-top:1px solid #33415e;cursor:pointer;${fondo}" ${click}>
+        <td>${f.bodega}</td><td style="text-align:right">${fmtQ(f.cantidad)}</td>
+        <td style="text-align:right">${f.rellenado === null || f.rellenado === undefined ? '—' : fmtQ(f.rellenado)}</td>
+        <td style="text-align:right;color:var(--muted)">${f.ventas_mes === null || f.ventas_mes === undefined ? '—' : fmtQ(f.ventas_mes)}</td>
+        <td style="text-align:right">${f.on_hand === null ? '—' : fmtQ(f.on_hand)}</td>
+        <td style="text-align:right">${f.par === null ? '—' : fmtQ(f.par)}</td>
+        <td style="text-align:right">${f.faltante === null || f.faltante === undefined ? '—' : fmtQ(f.faltante)}</td>
+        <td style="text-align:right">${mermaU}</td>
+        <td style="text-align:right">${merma$}</td>
+        <td style="color:${color};font-weight:600">${estado}</td></tr>`;
+    }).join('') : `<tr><td colspan="10" style="padding:24px;text-align:center;color:var(--muted)">Sin egresos de <b>${trab}</b> en la fecha ${hoyIso}. Prueba con otro día (revisa la "Merma por día del mes" abajo).</td></tr>`;
+
+    // Cargas hechas por este trabajador en máquinas de otras rutas
+    const ajenas = d.ajustes_ajenos || [];
+    document.getElementById('cAjenas').style.display = ajenas.length ? '' : 'none';
+    document.getElementById('cAjenasTitulo').textContent = ajenas.length
+      ? `🔧 ${ajenas.length} cargas de ${trab} en máquinas de otras rutas (hasta ${hoyIso})`
+      : '';
+    document.getElementById('cAjenasTabla').querySelector('tbody').innerHTML = ajenas.map(a=>`
+      <tr style="border-top:1px solid #33415e">
+        <td>${a.maquina}</td>
+        <td style="text-align:right;color:var(--muted)">${a.espiral ? 'N° ' + a.espiral : '—'}</td>
+        <td>${a.producto}</td>
+        <td style="text-align:right;font-weight:600">${fmtQ(a.cantidad)}</td>
+        <td style="text-align:right;color:var(--muted)">${fmtFecha(a.fecha)}</td>
+        <td style="text-align:right;color:var(--muted)">${fmtFecha(a.ultima_visita)}</td></tr>`).join('');
+  } catch(e) {
+    return bannerError('No se pudo conectar con el servidor.');
+  }
+}
+
+function verMaquinasCarga(i, nombreB64){
+  if (!datosCarga) return;
+  const nombre = decodeURIComponent(nombreB64 || '');
+  let f = datosCarga.filas[i];
+  // Validar que la fila corresponda al producto clicado (evita descuadres)
+  if (!f || ((f.nayax || f.bodega) !== nombre)) {
+    f = (datosCarga.filas || []).find(x => (x.nayax || x.bodega) === nombre) || f;
+  }
+  if (!f) return;
+  const modal = document.getElementById('modalMaq');
+  document.getElementById('mmTitulo').textContent = f.bodega + ' → ' + (f.nayax || '');
+  document.getElementById('mmResumen').textContent = `Sacado de bodega: ${fmtQ(f.cantidad)} · En máquinas ahora: ${fmtQ(f.on_hand||0)} · Por llenar: ${fmtQ(f.faltante||0)} · Posible merma: ${fmtQ(f.posible_merma||0)}`;
+  // Mapa de última visita por máquina
+  const visitas = {};
+  (datosCarga.maquinas || []).forEach(m => { visitas[m.nombre] = m.ultima_visita; });
+  document.getElementById('mmTabla').innerHTML = (f.maquinas_detalle||[]).map(m=>{
+    const merma = (m.faltante||0) > 0 ? `<span style="color:#f87171">${fmtQ(m.faltante)}</span>` : `<span style="color:var(--accent)">0</span>`;
+    const relleno = (m.relleno||0) > 0 ? `<span style="color:var(--accent)">${fmtQ(m.relleno)}</span>` : '0';
+    return `<tr style="border-top:1px solid #33415e">
+      <td>${m.maquina}</td>
+      <td style="text-align:right;color:var(--muted)">${m.espiral ? 'N° ' + m.espiral : '—'}</td>
+      <td style="text-align:right">${fmtQ(m.on_hand||0)}</td>
+      <td style="text-align:right">${fmtQ(m.par||0)}</td>
+      <td style="text-align:right">${merma}</td>
+      <td style="text-align:right">${relleno}</td>
+      <td style="text-align:right;color:var(--muted)">${fmtFecha(m.ultima_recarga)}</td>
+      <td style="text-align:right;color:var(--muted)">${fmtFecha(visitas[m.maquina])}</td></tr>`;
+  }).join('');
+  modal.classList.add('open');
+}
+
+function cerrarModalMaq(){ document.getElementById('modalMaq').classList.remove('open'); }
 
 async function verEgreso(gid){
   const modal = document.getElementById('modal');

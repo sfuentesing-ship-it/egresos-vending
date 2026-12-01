@@ -1,0 +1,13 @@
+{
+  "_comentario": "Configuracion de trabajadores: aliases (mismo trabajador con otro nombre), global (carga en TODAS las maquinas, sin ruta fija) y rutas_extra (patrones de nombre de maquina que se suman a su ruta).",
+  "aliases": {
+    "rolo": "rolando"
+  },
+  "global": ["rolando"],
+  "rutas_extra": {
+    "mauricio": ["udla boldal"],
+    "rodrigo": ["udla chacabuco"],
+    "alfredo": ["prt "]
+  },
+  "ignorar": ["eligio"]
+}
